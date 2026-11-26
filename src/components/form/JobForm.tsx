@@ -518,7 +518,9 @@ export function JobForm({
           <p className="text-xs text-slate-500">
             {mockType === "voice"
               ? "Injects a sample voice recording."
-              : "Injects sample voice and matching screen recordings."}
+              : mockType === "voiceStereo"
+                ? "Injects a sample stereo MP3 voice recording."
+                : "Injects sample voice and matching screen recordings."}
           </p>
         </div>
 

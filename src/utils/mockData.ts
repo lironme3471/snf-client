@@ -16,7 +16,7 @@ type MockMedia = MockInteraction["media"][number];
 
 const MOCK_AUDIO_DURATION_SECONDS = 120;
 
-export type MockType = "voice" | "voiceScreen" | "chat" | "sms" | "email";
+export type MockType = "voice" | "voiceStereo" | "voiceScreen" | "chat" | "sms" | "email";
 
 /** Interaction + a map of mediaId → Blob for auto-upload after job creation. */
 export interface MockResult {
@@ -26,6 +26,7 @@ export interface MockResult {
 
 export const MOCK_LABELS: Record<MockType, string> = {
   voice: "Voice only",
+  voiceStereo: "Voice only - stereo",
   voiceScreen: "Voice + Screen",
   chat: "Chat only",
   sms: "SMS",
@@ -70,19 +71,21 @@ async function loadScreenSample(): Promise<Blob> {
   return response.blob();
 }
 
-async function loadVoiceSample(): Promise<Blob> {
-  const response = await fetch(`${import.meta.env.BASE_URL}sample-conversation.wav`);
+async function loadVoiceSample(stereo: boolean): Promise<Blob> {
+  const file = stereo ? "sample-conversation-stereo.mp3" : "sample-conversation.wav";
+  const response = await fetch(`${import.meta.env.BASE_URL}${file}`);
   if (!response.ok) throw new Error("Unable to load the sample voice recording.");
   return response.blob();
 }
 
 async function generatePhoneMock(
   cfg: AgentConfig,
-  includeScreen: boolean
+  includeScreen: boolean,
+  stereo = false
 ): Promise<MockResult> {
   const t = times();
   const now = Date.now();
-  const wav = await loadVoiceSample();
+  const wav = await loadVoiceSample(stereo);
   const audioId = `AUDIO-${now}`;
   const screenId = includeScreen ? `SCREEN-${now}` : undefined;
   const screenBlob = includeScreen ? await loadScreenSample() : undefined;
@@ -96,8 +99,8 @@ async function generatePhoneMock(
       mediaType: "AUDIO",
       startTime: t.start,
       endTime: t.end,
-      fileName: "sample-conversation.wav",
-      fileType: "WAV",
+      fileName: stereo ? "sample-conversation-stereo.mp3" : "sample-conversation.wav",
+      fileType: stereo ? "MP3" : "WAV",
       checksum: { algorithm: "MD5", value: audioChecksum },
     },
   ];
@@ -151,6 +154,10 @@ async function generatePhoneMock(
 
 export function generateVoiceMock(cfg: AgentConfig): Promise<MockResult> {
   return generatePhoneMock(cfg, false);
+}
+
+export function generateVoiceStereoMock(cfg: AgentConfig): Promise<MockResult> {
+  return generatePhoneMock(cfg, false, true);
 }
 
 export function generateVoiceScreenMock(cfg: AgentConfig): Promise<MockResult> {
@@ -312,6 +319,7 @@ export function generateEmailMock(cfg: AgentConfig): Promise<MockResult> {
 
 export const MOCK_GENERATORS: Record<MockType, (cfg: AgentConfig) => Promise<MockResult>> = {
   voice: generateVoiceMock,
+  voiceStereo: generateVoiceStereoMock,
   voiceScreen: generateVoiceScreenMock,
   chat: generateChatMock,
   sms: generateSmsMock,
